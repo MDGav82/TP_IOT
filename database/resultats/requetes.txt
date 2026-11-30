@@ -1,0 +1,229 @@
+--------------
+SET NAMES utf8mb4
+--------------
+
+Query OK, 0 rows affected (0.000 sec)
+
+--------------
+SELECT id, titre, date_creation
+FROM taches
+WHERE terminee = FALSE
+ORDER BY date_creation DESC
+--------------
+
++----+-------------------------------+---------------------+
+| id | titre                         | date_creation       |
++----+-------------------------------+---------------------+
+|  8 | Créer la base taskflow        | 2026-11-30 10:00:00 |
+| 13 | Préparer la soutenance        | 2026-11-28 18:30:00 |
+| 12 | Dessiner les icônes           | 2026-11-27 09:00:00 |
+| 11 | Corriger les bugs d'affichage | 2026-11-26 17:00:00 |
+| 10 | Tester la navigation          | 2026-11-25 14:10:00 |
+|  9 | Tester l'ajout de tâche       | 2026-11-24 13:30:00 |
++----+-------------------------------+---------------------+
+6 rows in set (0.000 sec)
+
+--------------
+SELECT t.titre, c.nom AS categorie
+FROM taches t
+JOIN categories c ON t.categorie_id = c.id
+--------------
+
++--------------------------------+-----------+
+| titre                          | categorie |
++--------------------------------+-----------+
+| Créer la maquette              | Design    |
+| Choisir la palette de couleurs | Design    |
+| Dessiner les icônes            | Design    |
+| Composant TacheCard            | Dev       |
+| Écran d'accueil                | Dev       |
+| Configurer la navigation       | Dev       |
+| Créer la base taskflow         | Dev       |
+| Préparer la soutenance         | Dev       |
+| Tester l'ajout de tâche        | QA        |
+| Tester la navigation           | QA        |
+| Corriger les bugs d'affichage  | QA        |
+| Installer Expo                 | Setup     |
+| Installer XAMPP et MySQL       | Setup     |
++--------------------------------+-----------+
+13 rows in set (0.000 sec)
+
+--------------
+SELECT t.titre, c.nom AS categorie, u.nom AS utilisateur
+FROM taches t
+JOIN categories   c ON t.categorie_id   = c.id
+JOIN utilisateurs u ON t.utilisateur_id = u.id
+--------------
+
++--------------------------------+-----------+--------------+
+| titre                          | categorie | utilisateur  |
++--------------------------------+-----------+--------------+
+| Créer la maquette              | Design    | Nabil Rihani |
+| Installer Expo                 | Setup     | Nabil Rihani |
+| Composant TacheCard            | Dev       | Nabil Rihani |
+| Écran d'accueil                | Dev       | Nabil Rihani |
+| Tester la navigation           | QA        | Nabil Rihani |
+| Dessiner les icônes            | Design    | Nabil Rihani |
+| Préparer la soutenance         | Dev       | Nabil Rihani |
+| Configurer la navigation       | Dev       | Sara Benali  |
+| Choisir la palette de couleurs | Design    | Sara Benali  |
+| Installer XAMPP et MySQL       | Setup     | Sara Benali  |
+| Créer la base taskflow         | Dev       | Sara Benali  |
+| Tester l'ajout de tâche        | QA        | Sara Benali  |
+| Corriger les bugs d'affichage  | QA        | Sara Benali  |
++--------------------------------+-----------+--------------+
+13 rows in set (0.000 sec)
+
+--------------
+SELECT id, titre
+FROM taches
+WHERE titre LIKE '%navigation%'
+--------------
+
++----+--------------------------+
+| id | titre                    |
++----+--------------------------+
+|  5 | Configurer la navigation |
+| 10 | Tester la navigation     |
++----+--------------------------+
+2 rows in set (0.000 sec)
+
+--------------
+SELECT c.nom, COUNT(*) AS nombre_taches
+FROM taches t
+JOIN categories c ON t.categorie_id = c.id
+GROUP BY c.nom
+ORDER BY nombre_taches DESC
+--------------
+
++--------+---------------+
+| nom    | nombre_taches |
++--------+---------------+
+| Dev    |             5 |
+| QA     |             3 |
+| Design |             3 |
+| Setup  |             2 |
++--------+---------------+
+4 rows in set (0.000 sec)
+
+--------------
+SELECT u.nom, COUNT(*) AS nombre_taches
+FROM taches t
+JOIN utilisateurs u ON t.utilisateur_id = u.id
+GROUP BY u.nom
+--------------
+
++--------------+---------------+
+| nom          | nombre_taches |
++--------------+---------------+
+| Nabil Rihani |             7 |
+| Sara Benali  |             6 |
++--------------+---------------+
+2 rows in set (0.000 sec)
+
+--------------
+SELECT categories.nom, COUNT(*) AS nombre_taches
+FROM taches
+JOIN categories ON taches.categorie_id = categories.id
+GROUP BY categories.nom
+HAVING COUNT(*) > 2
+--------------
+
++--------+---------------+
+| nom    | nombre_taches |
++--------+---------------+
+| Design |             3 |
+| Dev    |             5 |
+| QA     |             3 |
++--------+---------------+
+3 rows in set (0.000 sec)
+
+--------------
+UPDATE taches
+SET terminee = TRUE
+WHERE id = 10
+--------------
+
+Query OK, 1 row affected (0.001 sec)
+Rows matched: 1  Changed: 1  Warnings: 0
+
+--------------
+SELECT id, titre, terminee FROM taches WHERE id = 10
+--------------
+
++----+----------------------+----------+
+| id | titre                | terminee |
++----+----------------------+----------+
+| 10 | Tester la navigation |        1 |
++----+----------------------+----------+
+1 row in set (0.000 sec)
+
+--------------
+SELECT id, titre FROM taches WHERE id = 12
+--------------
+
++----+----------------------+
+| id | titre                |
++----+----------------------+
+| 12 | Dessiner les icônes  |
++----+----------------------+
+1 row in set (0.000 sec)
+
+--------------
+DELETE FROM taches
+WHERE id = 12
+--------------
+
+Query OK, 1 row affected (0.000 sec)
+
+--------------
+SELECT COUNT(*) AS reste FROM taches WHERE id = 12
+--------------
+
++-------+
+| reste |
++-------+
+|     0 |
++-------+
+1 row in set (0.000 sec)
+
+--------------
+ALTER TABLE taches
+ADD COLUMN priorite VARCHAR(20) NOT NULL DEFAULT 'normale'
+--------------
+
+Query OK, 0 rows affected (0.005 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+--------------
+DESCRIBE taches
+--------------
+
++----------------+--------------+------+-----+---------------------+----------------+
+| Field          | Type         | Null | Key | Default             | Extra          |
++----------------+--------------+------+-----+---------------------+----------------+
+| id             | int(11)      | NO   | PRI | NULL                | auto_increment |
+| titre          | varchar(200) | NO   |     | NULL                |                |
+| description    | text         | YES  |     | NULL                |                |
+| terminee       | tinyint(1)   | YES  |     | 0                   |                |
+| date_creation  | datetime     | YES  |     | current_timestamp() |                |
+| utilisateur_id | int(11)      | NO   | MUL | NULL                |                |
+| categorie_id   | int(11)      | YES  | MUL | NULL                |                |
+| priorite       | varchar(20)  | NO   |     | normale             |                |
++----------------+--------------+------+-----+---------------------+----------------+
+8 rows in set (0.002 sec)
+
+--------------
+SELECT id, titre, priorite FROM taches LIMIT 3
+--------------
+
++----+---------------------+----------+
+| id | titre               | priorite |
++----+---------------------+----------+
+|  1 | Créer la maquette   | normale  |
+|  2 | Installer Expo      | normale  |
+|  3 | Composant TacheCard | normale  |
++----+---------------------+----------+
+3 rows in set (0.000 sec)
+
+Bye

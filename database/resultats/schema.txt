@@ -1,0 +1,85 @@
+--------------
+SET NAMES utf8mb4
+--------------
+
+Query OK, 0 rows affected (0.001 sec)
+
+--------------
+DROP DATABASE IF EXISTS taskflow
+--------------
+
+Query OK, 0 rows affected, 1 warning (0.000 sec)
+
+--------------
+CREATE DATABASE taskflow
+    CHARACTER SET utf8mb4
+    COLLATE utf8mb4_unicode_ci
+--------------
+
+Query OK, 1 row affected (0.003 sec)
+
+--------------
+CREATE TABLE utilisateurs (
+    id             INT           NOT NULL AUTO_INCREMENT,
+    nom            VARCHAR(100)  NOT NULL,
+    email          VARCHAR(150)  NOT NULL,
+    mot_de_passe   VARCHAR(255)  NOT NULL,          
+    date_creation  DATETIME      DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    CONSTRAINT uq_utilisateurs_email UNIQUE (email)
+) ENGINE = InnoDB
+--------------
+
+Query OK, 0 rows affected (0.006 sec)
+
+--------------
+CREATE TABLE categories (
+    id       INT          NOT NULL AUTO_INCREMENT,
+    nom      VARCHAR(50)  NOT NULL,
+    couleur  VARCHAR(7)   NOT NULL DEFAULT '#6C63FF',   
+    PRIMARY KEY (id),
+    CONSTRAINT uq_categories_nom UNIQUE (nom)
+) ENGINE = InnoDB
+--------------
+
+Query OK, 0 rows affected (0.003 sec)
+
+--------------
+CREATE TABLE taches (
+    id              INT           NOT NULL AUTO_INCREMENT,
+    titre           VARCHAR(200)  NOT NULL,
+    description     TEXT,
+    terminee        BOOLEAN       DEFAULT FALSE,     
+    date_creation   DATETIME      DEFAULT CURRENT_TIMESTAMP,
+    utilisateur_id  INT           NOT NULL,
+    categorie_id    INT,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_taches_utilisateur
+        FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs (id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_taches_categorie
+        FOREIGN KEY (categorie_id) REFERENCES categories (id)
+        ON DELETE SET NULL
+) ENGINE = InnoDB
+--------------
+
+Query OK, 0 rows affected (0.004 sec)
+
+--------------
+DESCRIBE taches
+--------------
+
++----------------+--------------+------+-----+---------------------+----------------+
+| Field          | Type         | Null | Key | Default             | Extra          |
++----------------+--------------+------+-----+---------------------+----------------+
+| id             | int(11)      | NO   | PRI | NULL                | auto_increment |
+| titre          | varchar(200) | NO   |     | NULL                |                |
+| description    | text         | YES  |     | NULL                |                |
+| terminee       | tinyint(1)   | YES  |     | 0                   |                |
+| date_creation  | datetime     | YES  |     | current_timestamp() |                |
+| utilisateur_id | int(11)      | NO   | MUL | NULL                |                |
+| categorie_id   | int(11)      | YES  | MUL | NULL                |                |
++----------------+--------------+------+-----+---------------------+----------------+
+7 rows in set (0.006 sec)
+
+Bye
