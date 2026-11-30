@@ -1,8 +1,19 @@
-import React from 'react';
+import React, { useCallback, useState } from 'react';
 import { StyleSheet, Text, View, SafeAreaView } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { getTaches } from '../services/api';
 import { COULEURS } from '../styles/couleurs';
 
-export default function ProfilScreen({ taches = [] }) {
+export default function ProfilScreen() {
+  const [taches, setTaches] = useState([]);
+
+  // Statistiques recalculées depuis l'API à chaque ouverture de l'onglet
+  useFocusEffect(
+    useCallback(() => {
+      getTaches().then(setTaches).catch(() => setTaches([]));
+    }, [])
+  );
+
   const total = taches.length;
   const terminees = taches.filter((t) => t.terminee).length;
 
