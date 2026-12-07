@@ -4,27 +4,52 @@
     "slug": "TaskFlow",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/images/icon.png",
     "userInterfaceStyle": "light",
     "splash": {
-      "image": "./assets/splash-icon.png",
+      "image": "./assets/images/splash-icon.png",
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
     "plugins": [
-      "expo-router"
+      "expo-router",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "TaskFlow utilise votre position pour associer un lieu à vos tâches et vous les rappeler sur place."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "TaskFlow utilise l'appareil photo pour joindre une photo à vos tâches.",
+          "photosPermission": "TaskFlow accède à vos photos pour en joindre une à vos tâches."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#007AFF"
+        }
+      ],
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "TaskFlow utilise les capteurs de mouvement pour rafraîchir la liste quand vous secouez le téléphone."
+        }
+      ]
     ],
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundColor": "#ffffff"
       }
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/images/favicon.png"
     }
   }
 }

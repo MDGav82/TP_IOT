@@ -5,4 +5,6 @@ export const COULEURS = {
   muted: '#888888',
   blanc: '#FFFFFF',
   carteFond: '#FFFFFF',
+  secondaire: '#3FA9BC',
+  succes: '#2E7D32',
 };

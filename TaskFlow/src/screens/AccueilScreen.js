@@ -1,10 +1,15 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   StyleSheet, Text, View, FlatList, Pressable, SafeAreaView, ActivityIndicator, Alert,
 } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useIsFocused } from '@react-navigation/native';
+import { useSecousse } from '../hooks/useSecousse';
+import { useTempsReel } from '../hooks/useTempsReel';
 import TacheCard from '../components/TacheCard';
-import { getTaches, modifierTache, supprimerTache, messageErreur } from '../services/api';
+import {
+  getTaches, modifierTache, supprimerTache, messageErreur, normaliserTache, CLIENT_ID,
+} from '../services/api';
+import { annulerRappel, mettreAJourRappel } from '../services/notifications';
 import { COULEURS } from '../styles/couleurs';
 
 export default function AccueilScreen({ navigation }) {
@@ -33,6 +38,58 @@ export default function AccueilScreen({ navigation }) {
     }, [chargerTaches])
   );
 
+  // --- Bandeau d'information temporaire (secousse, modification venue d'un autre appareil) ---
+  const [bandeau, setBandeau] = useState(null);
+  const minuteurBandeau = useRef(null);
+
+  const afficherBandeau = useCallback((message, duree = 2000) => {
+    setBandeau(message);
+    clearTimeout(minuteurBandeau.current);
+    minuteurBandeau.current = setTimeout(() => setBandeau(null), duree);
+  }, []);
+
+  // Pas de setState après démontage
+  useEffect(() => () => clearTimeout(minuteurBandeau.current), []);
+
+  // --- Secouer pour rafraîchir ---
+  const estVisible = useIsFocused(); // capteur actif uniquement quand la liste est à l'écran
+
+  // useCallback : même référence d'un rendu à l'autre -> useSecousse ne se réabonne pas en boucle
+  const rafraichir = useCallback(async () => {
+    await chargerTaches();
+    afficherBandeau('↻ Secousse détectée — liste rafraîchie');
+  }, [chargerTaches, afficherBandeau]);
+
+  useSecousse(rafraichir, 1.8, estVisible);
+
+  // --- Temps réel : chaque événement du serveur est appliqué directement à la liste ---
+  const appliquerEvenement = useCallback((ev) => {
+    if (!ev?.tache?.id) return;
+    const tache = ev.type === 'tache_supprimee' ? ev.tache : normaliserTache(ev.tache);
+    const venantDAilleurs = ev.origine !== CLIENT_ID;
+
+    if (ev.type === 'tache_creee') {
+      // Sans doublon : l'appareil auteur a peut-être déjà la tâche (rechargement au retour sur l'accueil)
+      setTaches((prev) => (prev.some((t) => t.id === tache.id) ? prev : [...prev, tache]));
+      if (venantDAilleurs) afficherBandeau(`« ${tache.titre} » ajoutée sur un autre appareil`, 3000);
+    } else if (ev.type === 'tache_modifiee') {
+      setTaches((prev) => prev.map((t) => (t.id === tache.id ? { ...t, ...tache } : t)));
+      if (venantDAilleurs) {
+        afficherBandeau(`« ${tache.titre} » ${tache.terminee ? 'terminée' : 'modifiée'} sur un autre appareil`, 3000);
+        if (tache.terminee) annulerRappel(tache.id).catch(() => {}); // pas de rappel pour une tâche faite
+      }
+    } else if (ev.type === 'tache_supprimee') {
+      setTaches((prev) => prev.filter((t) => t.id !== tache.id));
+      if (venantDAilleurs) {
+        afficherBandeau(`« ${tache.titre ?? 'Une tâche'} » supprimée sur un autre appareil`, 3000);
+        annulerRappel(tache.id).catch(() => {});
+      }
+    }
+  }, [afficherBandeau]);
+
+  // À chaque (re)connexion : on recharge, pour rattraper les événements manqués pendant la coupure
+  const { connecte } = useTempsReel(appliquerEvenement, chargerTaches);
+
   const reessayer = () => {
     setChargement(true);
     setErreur(null);
@@ -41,7 +98,8 @@ export default function AccueilScreen({ navigation }) {
 
   const basculer = async (tache) => {
     try {
-      await modifierTache(tache.id, { terminee: !tache.terminee });
+      const tacheAJour = await modifierTache(tache.id, { terminee: !tache.terminee });
+      mettreAJourRappel(tacheAJour).catch(() => {}); // terminée -> rappel annulé ; à faire -> reprogrammé
       await chargerTaches();
     } catch (e) {
       Alert.alert('Erreur', messageErreur(e));
@@ -51,6 +109,7 @@ export default function AccueilScreen({ navigation }) {
   const supprimer = async (id) => {
     try {
       await supprimerTache(id);
+      annulerRappel(id).catch(() => {});
       await chargerTaches();
     } catch (e) {
       Alert.alert('Erreur', messageErreur(e));
@@ -115,6 +174,16 @@ export default function AccueilScreen({ navigation }) {
             <Text style={styles.addButtonText}>Ajouter</Text>
           </Pressable>
         </View>
+        <View style={[styles.etatConnexion, connecte ? styles.etatConnecte : styles.etatDeconnecte]}>
+          <Text style={[styles.texteConnexion, { color: connecte ? COULEURS.succes : '#EF6C00' }]}>
+            {connecte ? '● Temps réel connecté' : '○ Temps réel : reconnexion…'}
+          </Text>
+        </View>
+        {bandeau && (
+          <View style={styles.bandeau}>
+            <Text style={styles.texteBandeau}>{bandeau}</Text>
+          </View>
+        )}
         {contenu}
       </View>
     </SafeAreaView>
@@ -135,4 +204,10 @@ const styles = StyleSheet.create({
   titreErreur: { fontSize: 18, fontWeight: 'bold', color: '#C62828', textAlign: 'center' },
   boutonReessayer: { backgroundColor: COULEURS.texte, paddingHorizontal: 28, paddingVertical: 12, borderRadius: 8, marginTop: 8 },
   texteBouton: { color: '#FFFFFF', fontWeight: 'bold', fontSize: 16 },
+  bandeau: { backgroundColor: COULEURS.texte, borderRadius: 8, paddingVertical: 10, alignItems: 'center', marginBottom: 12 },
+  texteBandeau: { color: '#FFFFFF', fontWeight: '600', fontSize: 14, textAlign: 'center', paddingHorizontal: 8 },
+  etatConnexion: { borderRadius: 8, paddingVertical: 6, alignItems: 'center', marginBottom: 12 },
+  etatConnecte: { backgroundColor: '#E8F5E9' },
+  etatDeconnecte: { backgroundColor: '#FFF3E0' },
+  texteConnexion: { fontSize: 13, fontWeight: '600' },
 });
