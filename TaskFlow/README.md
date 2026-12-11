@@ -1,56 +1,105 @@
-# Welcome to your Expo app 👋
+# TaskFlow — application mobile
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Application de gestion de tâches pour Android et iOS : chaque utilisateur se connecte à son compte, organise ses tâches (catégorie, lieu, échéance, photo), reçoit un rappel avant l'échéance et voit ses modifications se synchroniser en temps réel entre ses appareils.
 
-## Get started
+**Stack :** Expo SDK 58 · React Native 0.88 · React 19 · React Navigation 7 · axios · expo-secure-store · expo-location · expo-image-picker · expo-notifications · expo-sensors
 
-1. Install dependencies
+L'application s'appuie sur l'API [`taskflow-api`](../taskflow-api/README.md), qui doit tourner sur le même réseau Wi-Fi.
 
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Lancement
 
 ```bash
-npm run reset-project
+npm install
+npx expo start      # puis scanner le QR code avec Expo Go
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+L'adresse de l'API est **détectée automatiquement** : l'app reprend l'IP du PC qui lance Expo (`Constants.expoConfig.hostUri`, voir `src/services/api.js`) et appelle `http://<IP>:3000`. Ne pas utiliser `--tunnel` : l'IP détectée deviendrait celle du tunnel.
 
-### Other setup steps
+Étapes complètes (base de données, API, dépannage réseau) et comptes de test : [README racine](../README.md).
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Fonctionnalités
 
-## Learn more
+| Écran | Ce qu'on peut faire |
+|---|---|
+| **Connexion / Inscription** | Se connecter ou créer un compte ; règles du mot de passe vérifiées pendant la saisie ; la session reste ouverte après redémarrage de l'app |
+| **Accueil** | Liste des tâches de l'utilisateur ; cocher « terminée » ; supprimer (avec confirmation) ; **secouer le téléphone** pour rafraîchir ; bandeau d'état du temps réel |
+| **Nouvelle tâche** | Titre, catégorie, **lieu actuel** (GPS + adresse), **échéance** avec **rappel** 1 h avant |
+| **Détail** | Statut, catégorie, échéance ; lieu sur un plan et **distance** depuis la position actuelle ; **photo** prise avec l'appareil photo ou choisie dans la galerie |
+| **Profil** | Nom, email, statistiques (tâches, terminées, en cours) ; **déconnexion** |
 
-To learn more about developing your project with Expo, look at the following resources:
+Toucher la notification d'un rappel ouvre directement le détail de la tâche.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Architecture
 
-## Join the community
+```
+TaskFlow/
+├── App.js                        ErrorBoundary > AuthProvider > navigation (connexion ou application)
+└── src/
+    ├── app/index.tsx             point d'entrée expo-router : affiche <App />
+    ├── context/AuthContext.js    session : token, utilisateur, connexion(), inscription(), deconnexion()
+    ├── navigation/
+    │   ├── AuthNavigator.js      pile Connexion → Inscription (non connecté)
+    │   ├── AppNavigator.js       onglets Tâches / Profil (connecté)
+    │   └── AccueilStack.js       pile Accueil → Nouvelle tâche → Détail
+    ├── screens/                  un fichier par écran
+    ├── components/
+    │   ├── TacheCard.js          carte d'une tâche dans la liste
+    │   └── ErrorBoundary.js      écran de repli en cas d'erreur de rendu
+    ├── services/                 accès aux ressources (aucun affichage)
+    │   ├── api.js                instance axios, intercepteurs, appels à l'API
+    │   ├── auth.js               stockage du token dans SecureStore
+    │   ├── notifications.js      programmation / annulation des rappels
+    │   ├── localisation.js       position + adresse
+    │   ├── permissions.js        demandes de permission (position)
+    │   └── photo.js              appareil photo / galerie + compression
+    ├── hooks/
+    │   ├── useTempsReel.js       WebSocket avec reconnexion progressive (1 s → 30 s)
+    │   ├── useSecousse.js        détection de secousse (accéléromètre)
+    │   └── useOuvertureNotification.js
+    ├── utils/                    dates (format MySQL ↔ Date), distance (haversine)
+    └── styles/couleurs.js        palette commune
+```
 
-Join our community of developers creating universal apps.
+### Authentification
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+1. À la connexion ou à l'inscription, l'API renvoie un **JWT**, rangé dans **SecureStore** (Keystore Android / Keychain iOS, chiffré), pas dans AsyncStorage.
+2. Au démarrage, `App.js` lit ce token : présent → onglets de l'application, absent → écran de connexion.
+3. Un **intercepteur de requête axios** ajoute `Authorization: Bearer <token>` à chaque appel ; le WebSocket passe le token dans son URL.
+4. Un **intercepteur de réponse** déconnecte automatiquement si l'API répond 401 à une requête authentifiée (token expiré).
+5. La déconnexion supprime le token et **annule les rappels programmés**, pour qu'un autre utilisateur du téléphone ne les reçoive pas.
+
+### Temps réel
+
+L'accueil ouvre une connexion WebSocket vers l'API. Chaque création, modification ou suppression faite sur un autre appareil du même utilisateur met la liste à jour sans rechargement. Les événements provenant de l'appareil lui-même (reconnus grâce à l'en-tête `X-Client-Id`) sont ignorés.
+
+### Gestion des erreurs
+
+- États **chargement / erreur / succès** sur les écrans qui appellent l'API, avec bouton « Réessayer ».
+- Messages d'erreur de l'API affichés tels quels (« Identifiants invalides », « Tâche introuvable »…).
+- **ErrorBoundary** autour de toute l'application : une erreur de rendu affiche un écran de repli au lieu de planter.
+
+## Permissions demandées
+
+Toutes sont demandées au moment où la fonctionnalité est utilisée, jamais au lancement :
+
+| Permission | Utilisée pour |
+|---|---|
+| Position | Associer le lieu actuel à une tâche ; calculer la distance |
+| Appareil photo / photos | Joindre une photo à une tâche |
+| Notifications | Rappel avant l'échéance |
+
+## Limites connues
+
+- Testée avec **Expo Go** sur Android uniquement ; pas de build autonome (APK) ni de publication sur les stores.
+- Nécessite que le téléphone et le PC soient sur le **même réseau** ; l'API n'est pas déployée en ligne.
+- Pas de mode hors ligne : sans réseau, la liste ne s'affiche pas (message d'erreur + Réessayer).
+- Le lieu est affiché sur un **plan factice** (pas de carte réelle, qui demanderait une clé d'API).
+- La description et l'échéance d'une tâche ne sont pas modifiables après création.
+- Pas de « mot de passe oublié » ni de modification du profil.
+
+## Vérifications
+
+```bash
+npx expo lint                              # ESLint
+npx expo export --platform android         # vérifie que le bundle compile
+```

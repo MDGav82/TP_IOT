@@ -116,6 +116,18 @@ export default function AccueilScreen({ navigation }) {
     }
   };
 
+  // Suppression définitive : on demande confirmation avant d'appeler l'API
+  const confirmerSuppression = (tache) => {
+    Alert.alert(
+      'Supprimer la tâche ?',
+      `« ${tache.titre} » sera supprimée définitivement.`,
+      [
+        { text: 'Annuler', style: 'cancel' },
+        { text: 'Supprimer', style: 'destructive', onPress: () => supprimer(tache.id) },
+      ],
+    );
+  };
+
   // --- Contenu affiché selon l'état ---
   let contenu;
   if (chargement) {
@@ -155,23 +167,23 @@ export default function AccueilScreen({ navigation }) {
               titre={item.titre}
               categorie={item.categorie || 'Sans catégorie'}
               terminee={item.terminee}
-              onToggle={() => basculer(item)}
-              onDelete={() => supprimer(item.id)}
+              onBasculer={() => basculer(item)}
+              onSupprimer={() => confirmerSuppression(item)}
             />
           </Pressable>
         )}
-        contentContainerStyle={styles.listContainer}
+        contentContainerStyle={styles.liste}
       />
     );
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.container}>
-        <View style={styles.headerRow}>
-          <Text style={styles.appTitle}>TaskFlow</Text>
-          <Pressable style={styles.addButton} onPress={() => navigation.navigate('Ajouter')}>
-            <Text style={styles.addButtonText}>Ajouter</Text>
+    <SafeAreaView style={styles.ecran}>
+      <View style={styles.conteneur}>
+        <View style={styles.entete}>
+          <Text style={styles.titreApp}>TaskFlow</Text>
+          <Pressable style={styles.boutonAjouter} onPress={() => navigation.navigate('Ajouter')}>
+            <Text style={styles.texteBoutonAjouter}>Ajouter</Text>
           </Pressable>
         </View>
         <View style={[styles.etatConnexion, connecte ? styles.etatConnecte : styles.etatDeconnecte]}>
@@ -191,13 +203,13 @@ export default function AccueilScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: COULEURS.fond },
-  container: { flex: 1, padding: 20 },
-  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, marginTop: 10 },
-  appTitle: { fontSize: 28, fontWeight: 'bold', color: COULEURS.primaire },
-  addButton: { backgroundColor: COULEURS.primaire, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 },
-  addButtonText: { color: '#FFFFFF', fontWeight: 'bold', fontSize: 14 },
-  listContainer: { paddingBottom: 20, gap: 10 },
+  ecran: { flex: 1, backgroundColor: COULEURS.fond },
+  conteneur: { flex: 1, padding: 20 },
+  entete: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, marginTop: 10 },
+  titreApp: { fontSize: 28, fontWeight: 'bold', color: COULEURS.primaire },
+  boutonAjouter: { backgroundColor: COULEURS.primaire, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 },
+  texteBoutonAjouter: { color: '#FFFFFF', fontWeight: 'bold', fontSize: 14 },
+  liste: { paddingBottom: 20, gap: 10 },
   centre: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 20, gap: 12 },
   texteGris: { color: COULEURS.muted, fontSize: 15, textAlign: 'center' },
   iconeErreur: { fontSize: 48, color: COULEURS.texte },

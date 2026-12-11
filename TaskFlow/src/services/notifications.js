@@ -96,6 +96,13 @@ export async function annulerRappel(tacheId) {
   await ecrireRappels(rappels);
 }
 
+// Déconnexion : les rappels de l'utilisateur ne doivent pas sonner pour le suivant
+// (l'app ne programme que des rappels de tâches, on peut donc tout annuler)
+export async function annulerTousLesRappels() {
+  await Notifications.cancelAllScheduledNotificationsAsync();
+  await AsyncStorage.removeItem(CLE_RAPPELS);
+}
+
 // Planifie et mémorise le rappel d'une tâche (remplace l'éventuel rappel existant).
 // Renvoie true si un rappel est programmé.
 export async function programmerRappel(tache) {

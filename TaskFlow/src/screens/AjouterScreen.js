@@ -10,8 +10,7 @@ import { programmerRappel, heureDuRappel } from '../services/notifications';
 import { versMySQL, formaterDateHeure } from '../utils/dates';
 import { COULEURS } from '../styles/couleurs';
 
-// les tâches sont créées pour l'utilisateur 1 de la bdd.
-const UTILISATEUR_ID = 1;
+// L'utilisateur de la tâche n'est plus envoyé : le serveur le lit dans le token
 
 // Échéance proposée par défaut : demain à 10:00
 function echeanceParDefaut() {
@@ -90,7 +89,6 @@ export default function AjouterScreen({ navigation }) {
       const tacheCreee = await creerTache({
         titre: titre.trim(),
         categorie_id: categorieId,
-        utilisateur_id: UTILISATEUR_ID,
         latitude: lieu?.latitude ?? null,
         longitude: lieu?.longitude ?? null,
         adresse: lieu?.adresse ?? null,
@@ -123,8 +121,8 @@ export default function AjouterScreen({ navigation }) {
   const confirmations = [lieu && `✓ Lieu : ${lieu.ville || lieu.adresse}`, infoRappel].filter(Boolean);
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.container}>
+    <SafeAreaView style={styles.ecran}>
+      <View style={styles.conteneur}>
         <Text style={styles.label}>Titre de la tâche</Text>
         <TextInput
           style={styles.input}
@@ -185,13 +183,13 @@ export default function AjouterScreen({ navigation }) {
         )}
 
         <Pressable
-          style={[styles.boutonSecondaire, (envoi || rechercheLieu) && styles.buttonDesactive]}
+          style={[styles.boutonSecondaire, (envoi || rechercheLieu) && styles.boutonDesactive]}
           onPress={utiliserPositionActuelle}
           disabled={envoi || rechercheLieu}
         >
           {rechercheLieu
             ? <ActivityIndicator color="#FFFFFF" />
-            : <Text style={styles.buttonText}>📍 {lieu ? 'Mettre à jour le lieu' : 'Lieu actuel'}</Text>}
+            : <Text style={styles.texteBouton}>📍 {lieu ? 'Mettre à jour le lieu' : 'Lieu actuel'}</Text>}
         </Pressable>
 
         {confirmations.length > 0 && (
@@ -199,11 +197,11 @@ export default function AjouterScreen({ navigation }) {
         )}
 
         <Pressable
-          style={[styles.button, envoi && styles.buttonDesactive]}
+          style={[styles.bouton, envoi && styles.boutonDesactive]}
           onPress={handleAjouter}
           disabled={envoi}
         >
-          {envoi ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>Enregistrer</Text>}
+          {envoi ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.texteBouton}>Enregistrer</Text>}
         </Pressable>
       </View>
     </SafeAreaView>
@@ -211,8 +209,8 @@ export default function AjouterScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: COULEURS.fond },
-  container: { flex: 1, padding: 20 },
+  ecran: { flex: 1, backgroundColor: COULEURS.fond },
+  conteneur: { flex: 1, padding: 20 },
   label: { fontSize: 16, fontWeight: 'bold', color: COULEURS.texte, marginBottom: 8, marginTop: 12 },
   input: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: COULEURS.muted, borderRadius: 8, padding: 12, fontSize: 16, color: COULEURS.texte },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -228,7 +226,7 @@ const styles = StyleSheet.create({
   texteEffacer: { fontSize: 18, color: COULEURS.muted, fontWeight: 'bold' },
   boutonSecondaire: { backgroundColor: COULEURS.secondaire, borderRadius: 8, padding: 14, alignItems: 'center', marginTop: 20, minHeight: 50, justifyContent: 'center' },
   confirmation: { color: COULEURS.succes, fontSize: 13, marginTop: 10, textAlign: 'center' },
-  button: { backgroundColor: COULEURS.primaire, borderRadius: 8, padding: 15, alignItems: 'center', marginTop: 24, minHeight: 52, justifyContent: 'center' },
-  buttonDesactive: { opacity: 0.6 },
-  buttonText: { color: '#FFFFFF', fontSize: 16, fontWeight: 'bold' },
+  bouton: { backgroundColor: COULEURS.primaire, borderRadius: 8, padding: 15, alignItems: 'center', marginTop: 24, minHeight: 52, justifyContent: 'center' },
+  boutonDesactive: { opacity: 0.6 },
+  texteBouton: { color: '#FFFFFF', fontSize: 16, fontWeight: 'bold' },
 });

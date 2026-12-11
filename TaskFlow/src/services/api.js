@@ -24,6 +24,63 @@ const api = axios.create({
   headers: { 'Content-Type': 'application/json', 'X-Client-Id': CLIENT_ID },
 });
 
+// Token de la session en cours, tenu à jour par AuthContext (lu une seule fois dans
+// SecureStore au démarrage, plutôt qu'à chaque requête)
+let tokenCourant = null;
+let surSessionExpiree = null;
+
+export function definirToken(token) {
+  tokenCourant = token;
+}
+
+export function definirSurSessionExpiree(callback) {
+  surSessionExpiree = callback;
+}
+
+// Intercepteur de requête : ajoute "Authorization: Bearer <token>" à chaque appel
+api.interceptors.request.use((config) => {
+  if (tokenCourant) {
+    config.headers.Authorization = `Bearer ${tokenCourant}`;
+  }
+  return config;
+});
+
+// Intercepteur de réponse : un 401 sur une requête qui portait un token veut dire
+// que le token n'est plus valable (expiré après 7 jours, compte supprimé…) -> déconnexion.
+// Un 401 sans token (mauvais mot de passe à la connexion) est laissé à l'écran concerné.
+api.interceptors.response.use(
+  (reponse) => reponse,
+  (erreur) => {
+    if (erreur.response?.status === 401 && erreur.config?.headers?.Authorization) {
+      surSessionExpiree?.();
+    }
+    return Promise.reject(erreur);
+  },
+);
+
+// WebSocket : le navigateur ne permet pas d'en-tête Authorization, le token passe dans l'URL
+export function urlTempsReel(token) {
+  return `${WS_URL}?token=${encodeURIComponent(token)}`;
+}
+
+// POST /inscription : renvoie { token, utilisateur }
+export async function inscription(nom, email, motDePasse) {
+  const { data } = await api.post('/inscription', { nom, email, mot_de_passe: motDePasse });
+  return data;
+}
+
+// POST /connexion : renvoie { token, utilisateur }
+export async function connexion(email, motDePasse) {
+  const { data } = await api.post('/connexion', { email, mot_de_passe: motDePasse });
+  return data;
+}
+
+// GET /profil : { id, nom, email } de l'utilisateur connecté
+export async function getProfil() {
+  const { data } = await api.get('/profil');
+  return data;
+}
+
 // MySQL renvoie terminee sous forme 0 / 1 -> convertit en booléen
 // DECIMAL (latitude / longitude) arrive en texte -> converti en nombre
 // (exportée : sert aussi aux tâches reçues par WebSocket)
@@ -36,7 +93,7 @@ export function normaliserTache(tache) {
   };
 }
 
-// GET /taches : liste de toutes les tâches
+// GET /taches : liste des tâches de l'utilisateur connecté
 export async function getTaches() {
   const reponse = await api.get('/taches');
   return reponse.data.map(normaliserTache);
@@ -54,7 +111,7 @@ export async function getCategories() {
   return reponse.data;
 }
 
-// POST /taches : crée une tâche ({ titre, categorie_id, utilisateur_id, latitude?, longitude?, adresse?, date_echeance? })
+// POST /taches : crée une tâche pour l'utilisateur connecté ({ titre, categorie_id, latitude?, longitude?, adresse?, date_echeance? })
 // Renvoie la tâche complète créée
 export async function creerTache(tache) {
   const reponse = await api.post('/taches', tache);

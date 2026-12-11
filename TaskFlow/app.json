@@ -37,7 +37,8 @@
         {
           "motionPermission": "TaskFlow utilise les capteurs de mouvement pour rafraîchir la liste quand vous secouez le téléphone."
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "ios": {
       "supportsTablet": true

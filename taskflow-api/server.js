@@ -1,5 +1,11 @@
 require('dotenv').config({ quiet: true });
 
+// Sans secret, les tokens ne peuvent être ni signés ni vérifiés : on refuse de démarrer
+if (!process.env.JWT_SECRET) {
+  console.error('JWT_SECRET manquant dans .env (voir .env.example)');
+  process.exit(1);
+}
+
 const http = require('http');
 const express = require('express');
 const cors = require('cors');
@@ -20,6 +26,7 @@ app.use(express.json());
 app.use('/uploads', express.static(DOSSIER_UPLOADS));
 
 // --- Routes ---
+app.use('/api', require('./routes/auth')); // /api/inscription, /api/connexion, /api/profil
 app.use('/api/taches', tachesRoutes);
 app.use('/api/categories', categoriesRoutes);
 

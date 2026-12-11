@@ -1,10 +1,6 @@
-import { NavigationContainer } from '@react-navigation/native';
-import AppNavigator from '../../src/navigation/AppNavigator';
+import App from '../../App';
 
+// Point d'entrée expo-router : toute l'application est dans App.js
 export default function Page() {
-  return (
-    <NavigationContainer independent={true}>
-      <AppNavigator />
-    </NavigationContainer>
-  );
+  return <App />;
 }

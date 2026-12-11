@@ -2,40 +2,40 @@ import React from 'react';
 import { StyleSheet, Text, View, Pressable } from 'react-native';
 import { COULEURS } from '../styles/couleurs';
 
-export default function TacheCard({ titre, categorie, terminee, onToggle, onDelete }) {
+export default function TacheCard({ titre, categorie, terminee, onBasculer, onSupprimer }) {
   return (
-    <View style={styles.card}>
-      <View style={styles.topRow}>
+    <View style={styles.carte}>
+      <View style={styles.rangeeHaut}>
         <Text style={[styles.titre, terminee && styles.texteBarre]}>
           {titre}
         </Text>
-        <View style={styles.badgeContainer}>
-          <Text style={styles.badgeText}>{categorie}</Text>
+        <View style={styles.badge}>
+          <Text style={styles.texteBadge}>{categorie}</Text>
         </View>
       </View>
 
-      <View style={styles.bottomRow}>
+      <View style={styles.rangeeBas}>
         <Pressable 
-          style={[styles.statusButton, terminee ? styles.btnTerminee : styles.btnAFaire]} 
+          style={[styles.boutonStatut, terminee ? styles.boutonTerminee : styles.boutonAFaire]} 
           onPress={(e) => {
             e.stopPropagation();
-            onToggle();
+            onBasculer();
           }}
         >
-          <Text style={[styles.statusText, terminee ? styles.textTerminee : styles.textAFaire]}>
+          <Text style={[styles.texteStatut, terminee ? styles.texteTerminee : styles.texteAFaire]}>
             {terminee ? '✓ Terminée' : '○ À faire'}
           </Text>
         </Pressable>
 
-        {onDelete && (
+        {onSupprimer && (
           <Pressable 
-            style={styles.deletePressable}
+            style={styles.boutonSupprimer}
             onPress={(e) => {
               e.stopPropagation();
-              onDelete();
+              onSupprimer();
             }}
           >
-            <Text style={styles.deleteText}>Supprimer</Text>
+            <Text style={styles.texteSupprimer}>Supprimer</Text>
           </Pressable>
         )}
       </View>
@@ -44,7 +44,7 @@ export default function TacheCard({ titre, categorie, terminee, onToggle, onDele
 }
 
 const styles = StyleSheet.create({
-  card: {
+  carte: {
     backgroundColor: COULEURS.blanc,
     borderRadius: 12,
     padding: 16,
@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
     borderColor: '#EEEEEE',
     marginBottom: 10,
   },
-  topRow: {
+  rangeeHaut: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -73,51 +73,51 @@ const styles = StyleSheet.create({
     textDecorationLine: 'line-through',
     color: COULEURS.muted,
   },
-  badgeContainer: {
+  badge: {
     backgroundColor: '#E0F7FA',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
   },
-  badgeText: {
+  texteBadge: {
     fontSize: 12,
     fontWeight: 'bold',
     color: '#00ACC1',
   },
-  bottomRow: {
+  rangeeBas: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginTop: 4,
   },
-  statusButton: {
+  boutonStatut: {
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
     borderWidth: 1,
   },
-  btnTerminee: {
+  boutonTerminee: {
     backgroundColor: '#E8F5E9',
     borderColor: '#A5D6A7',
   },
-  btnAFaire: {
+  boutonAFaire: {
     backgroundColor: '#FFF3E0',
     borderColor: '#FFE0B2',
   },
-  statusText: {
+  texteStatut: {
     fontSize: 13,
     fontWeight: '600',
   },
-  textTerminee: {
+  texteTerminee: {
     color: '#2E7D32',
   },
-  textAFaire: {
+  texteAFaire: {
     color: '#EF6C00',
   },
-  deletePressable: {
+  boutonSupprimer: {
     paddingVertical: 4,
   },
-  deleteText: {
+  texteSupprimer: {
     fontSize: 14,
     fontWeight: '600',
     color: '#E53935',

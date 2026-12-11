@@ -37,11 +37,12 @@ export default function DetailScreen({ route, navigation }) {
   const [photoLocale, setPhotoLocale] = useState(null); // aperçu immédiat avant / pendant l'envoi
   const [envoiPhoto, setEnvoiPhoto] = useState(false);
   const [infoPhoto, setInfoPhoto] = useState(null);
+  const [erreurChargement, setErreurChargement] = useState(null);
 
   useEffect(() => {
     getTache(id)
       .then(setTache)
-      .catch((e) => Alert.alert('Erreur', messageErreur(e)));
+      .catch((e) => setErreurChargement(messageErreur(e))); // ex. supprimée depuis un autre appareil
   }, [id]);
 
   // Distance : uniquement si la permission est DÉJÀ accordée (pas de demande à l'ouverture)
@@ -116,15 +117,30 @@ export default function DetailScreen({ route, navigation }) {
     }
   };
 
+  // Tâche introuvable ou serveur injoignable : message clair plutôt qu'une fiche vide
+  if (erreurChargement) {
+    return (
+      <SafeAreaView style={styles.ecran}>
+        <View style={styles.centreErreur}>
+          <Text style={styles.titreErreur}>Impossible d’afficher cette tâche</Text>
+          <Text style={styles.texteErreur}>{erreurChargement}</Text>
+          <Pressable style={styles.boutonRetour} onPress={() => navigation.goBack()}>
+            <Text style={styles.texteBoutonRetour}>Retour à la liste</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   const sourcePhoto = photoLocale?.uri || urlPhoto(tache.photo_url);
   const aUnLieu = tache.latitude != null && tache.longitude != null;
   const distance = aUnLieu && maPosition ? distanceEnMetres(maPosition, tache) : null;
   const echeance = depuisMySQL(tache.date_echeance);
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.container}>
-        <View style={styles.card}>
+    <SafeAreaView style={styles.ecran}>
+      <ScrollView contentContainerStyle={styles.conteneur}>
+        <View style={styles.carte}>
           <Text style={styles.titreTache}>{tache.titre || 'Titre'}</Text>
           <Text style={styles.info}>Catégorie : {tache.categorie || 'Sans catégorie'}</Text>
           {echeance && <Text style={styles.info}>📅 Échéance : {formaterDateHeure(echeance)}</Text>}
@@ -133,24 +149,24 @@ export default function DetailScreen({ route, navigation }) {
           </Text>
 
           <Pressable
-            style={[styles.button, envoi && styles.buttonDesactive]}
+            style={[styles.bouton, envoi && styles.boutonDesactive]}
             onPress={basculer}
             disabled={envoi}
           >
             {envoi ? (
               <ActivityIndicator color="#FFFFFF" />
             ) : (
-              <Text style={styles.buttonText}>
+              <Text style={styles.texteBouton}>
                 {tache.terminee ? 'Marquer à faire' : 'Marquer terminée'}
               </Text>
             )}
           </Pressable>
-          <Pressable onPress={() => navigation.goBack()} style={styles.retourContainer}>
-            <Text style={styles.retourText}>Retour</Text>
+          <Pressable onPress={() => navigation.goBack()} style={styles.retour}>
+            <Text style={styles.texteRetour}>Retour</Text>
           </Pressable>
         </View>
 
-        <View style={styles.card}>
+        <View style={styles.carte}>
           <Text style={styles.titreSection}>📷 Photo</Text>
           {sourcePhoto ? (
             <View>
@@ -167,24 +183,24 @@ export default function DetailScreen({ route, navigation }) {
 
           <View style={styles.rangeeBoutons}>
             <Pressable
-              style={[styles.boutonPhoto, styles.boutonSombre, envoiPhoto && styles.buttonDesactive]}
+              style={[styles.boutonPhoto, styles.boutonSombre, envoiPhoto && styles.boutonDesactive]}
               onPress={() => ajouterPhoto('camera')}
               disabled={envoiPhoto}
             >
-              <Text style={styles.buttonText}>📷 Prendre</Text>
+              <Text style={styles.texteBouton}>📷 Prendre</Text>
             </Pressable>
             <Pressable
-              style={[styles.boutonPhoto, styles.boutonClair, envoiPhoto && styles.buttonDesactive]}
+              style={[styles.boutonPhoto, styles.boutonClair, envoiPhoto && styles.boutonDesactive]}
               onPress={() => ajouterPhoto('galerie')}
               disabled={envoiPhoto}
             >
-              <Text style={styles.buttonText}>🖼 Galerie</Text>
+              <Text style={styles.texteBouton}>🖼 Galerie</Text>
             </Pressable>
           </View>
           {infoPhoto && <Text style={styles.confirmation}>{infoPhoto}</Text>}
         </View>
 
-        <View style={styles.card}>
+        <View style={styles.carte}>
           <Text style={styles.titreSection}>📍 Lieu</Text>
           {aUnLieu ? (
             <>
@@ -200,13 +216,13 @@ export default function DetailScreen({ route, navigation }) {
           )}
 
           <Pressable
-            style={[styles.boutonSecondaire, majLieu && styles.buttonDesactive]}
+            style={[styles.boutonSecondaire, majLieu && styles.boutonDesactive]}
             onPress={utiliserPositionActuelle}
             disabled={majLieu}
           >
             {majLieu
               ? <ActivityIndicator color="#FFFFFF" />
-              : <Text style={styles.buttonText}>Utiliser ma position actuelle</Text>}
+              : <Text style={styles.texteBouton}>Utiliser ma position actuelle</Text>}
           </Pressable>
         </View>
       </ScrollView>
@@ -215,20 +231,25 @@ export default function DetailScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: COULEURS.fond },
-  container: { padding: 20, gap: 16 },
-  card: { backgroundColor: '#FFFFFF', padding: 24, borderRadius: 12, borderWidth: 1, borderColor: '#EFEFEF' },
+  ecran: { flex: 1, backgroundColor: COULEURS.fond },
+  conteneur: { padding: 20, gap: 16 },
+  centreErreur: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  titreErreur: { fontSize: 18, fontWeight: 'bold', color: COULEURS.texte, textAlign: 'center', marginBottom: 8 },
+  texteErreur: { fontSize: 15, color: COULEURS.muted, textAlign: 'center' },
+  boutonRetour: { backgroundColor: COULEURS.primaire, borderRadius: 8, paddingVertical: 12, paddingHorizontal: 24, marginTop: 20 },
+  texteBoutonRetour: { color: COULEURS.blanc, fontSize: 16, fontWeight: 'bold' },
+  carte: { backgroundColor: '#FFFFFF', padding: 24, borderRadius: 12, borderWidth: 1, borderColor: '#EFEFEF' },
   titreTache: { fontSize: 20, fontWeight: 'bold', color: COULEURS.texte, marginBottom: 8 },
   info: { fontSize: 14, color: COULEURS.texte, marginBottom: 12 },
   statut: { fontSize: 15, fontWeight: '600', marginBottom: 20 },
   statutTerminee: { color: '#2E7D32' },
   statutAFaire: { color: '#EF6C00' },
-  button: { backgroundColor: COULEURS.primaire, padding: 14, borderRadius: 8, alignItems: 'center', marginBottom: 16, minHeight: 50, justifyContent: 'center' },
+  bouton: { backgroundColor: COULEURS.primaire, padding: 14, borderRadius: 8, alignItems: 'center', marginBottom: 16, minHeight: 50, justifyContent: 'center' },
   boutonSecondaire: { backgroundColor: COULEURS.secondaire, padding: 14, borderRadius: 8, alignItems: 'center', marginTop: 16, minHeight: 50, justifyContent: 'center' },
-  buttonDesactive: { opacity: 0.6 },
-  buttonText: { color: '#FFFFFF', fontSize: 16, fontWeight: 'bold' },
-  retourContainer: { alignItems: 'center' },
-  retourText: { color: COULEURS.muted, fontSize: 14, fontWeight: '500' },
+  boutonDesactive: { opacity: 0.6 },
+  texteBouton: { color: '#FFFFFF', fontSize: 16, fontWeight: 'bold' },
+  retour: { alignItems: 'center' },
+  texteRetour: { color: COULEURS.muted, fontSize: 14, fontWeight: '500' },
   titreSection: { fontSize: 16, fontWeight: 'bold', color: COULEURS.texte, marginBottom: 8 },
   adresse: { fontSize: 14, color: COULEURS.texte },
   coordonnees: { fontSize: 12, color: COULEURS.muted, marginTop: 4, marginBottom: 12 },
